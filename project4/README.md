@@ -20,13 +20,21 @@ _(replace: a diagram (an image in docs/ or a text diagram) of reader files → b
 
 ## Data model
 
-_(replace: your table(s) and keys. For each access pattern: the partition key value, the sort key value, the operation (Query or GetItem) and one example item. Example layout:)_
+One table, `access`, with a generic partition key `PK` and sort key `SK` (both strings). Each valid event is written as three items, one per access pattern.
 
 | Pattern | Table | Partition key | Sort key | Operation |
 |---|---|---|---|---|
-| P1 building + day | TODO | TODO | TODO | TODO |
-| P2 user, newest first | TODO | TODO | TODO | TODO |
-| P3 one event | TODO | TODO | TODO | TODO |
+| P1 building + day | access | `BLDG#<building_code>#<YYYY-MM-DD>` | `<access_time>#<event_id>` | Query, oldest first |
+| P2 user, newest first | access | `USER#<user_identity>` | `<access_time>#<event_id>` | Query, ScanIndexForward=False, Limit |
+| P3 one event | access | `EVENT#<event_id>` | `EVENT` | GetItem |
+
+Example: the brief's event `A01-23-20261201081523-7f3a` (mst3k at A01 door 23, 2026-12-01T08:15:23Z, granted) becomes these keys. Each item also holds the six fields.
+
+| Pattern | PK | SK |
+|---|---|---|
+| P1 | `BLDG#A01#2026-12-01` | `2026-12-01T08:15:23Z#A01-23-20261201081523-7f3a` |
+| P2 | `USER#mst3k` | `2026-12-01T08:15:23Z#A01-23-20261201081523-7f3a` |
+| P3 | `EVENT#A01-23-20261201081523-7f3a` | `EVENT` |
 
 ## Design decisions
 

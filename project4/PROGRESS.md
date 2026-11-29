@@ -3,9 +3,9 @@
 Add to the entry at the end of every class, and whenever you stop working. Short lines are fine.
 
 ## Session 1 · Thu 26 Nov
-- Done:
-- Next:
-- Blocked:
+- Done: keys in template.yaml (PK/SK, 3 items per event), items_for, R2, on_file stores events, P3 route, 7 of 15 live checks
+- Next: R3 to R6 and UTC, idempotency, chaos cards C1, C4 + one more
+- Blocked: nothing
 
 ## Session 2 · Mon 30 Nov
 - Done:

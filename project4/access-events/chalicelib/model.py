@@ -6,16 +6,37 @@ never a Scan:
   P2  the latest N accesses of user U, newest first
   P3  one event by its event_id
 
-Write your design here first (it becomes "Data model" in your README):
-  TODO A1: table(s), partition key and sort key values for P1, P2 and P3
+#Write your design here first (it becomes "Data model" in your README): A1: table(s), partition key and sort key values for P1, P2 and P3
+My design (one table, `access`, three items per event):
+  P1  PK = BLDG#<building_code>#<YYYY-MM-DD>   SK = <access_time>#<event_id>   Query, oldest first
+  P2  PK = USER#<user_identity>                SK = <access_time>#<event_id>   Query, ScanIndexForward=False, Limit
+  P3  PK = EVENT#<event_id>                    SK = EVENT                      GetItem
 """
 FIELDS = ["event_id", "building_code", "building_door_id", "user_identity", "access_time", "result"]
+
+
+def building_pk(code, date):
+    return f"BLDG#{code}#{date}"
+
+
+def user_pk(user):
+    return f"USER#{user}"
+
+
+def event_pk(event_id):
+    return f"EVENT#{event_id}"
 
 
 def items_for(event):
     """TODO A2: the item(s) to write for one valid, normalised event.
     Writing the same event again must produce exactly the same keys (idempotent)."""
-    raise NotImplementedError("items_for")
+    sk = f"{event['access_time']}#{event['event_id']}"
+    date = event["access_time"][:10]
+    return [
+        {"PK": building_pk(event["building_code"], date), "SK": sk, **event},
+        {"PK": user_pk(event["user_identity"]), "SK": sk, **event},
+        {"PK": event_pk(event["event_id"]), "SK": "EVENT", **event},
+    ]
 
 
 def public(item):
