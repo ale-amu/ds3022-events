@@ -36,6 +36,14 @@ Example: the brief's event `A01-23-20261201081523-7f3a` (mst3k at A01 door 23, 2
 | P2 | `USER#mst3k` | `2026-12-01T08:15:23Z#A01-23-20261201081523-7f3a` |
 | P3 | `EVENT#A01-23-20261201081523-7f3a` | `EVENT` |
 
+Session 1 design per model.py:
+```
+My design (one table, `access`, three items per event):
+  P1  PK = BLDG#<building_code>#<YYYY-MM-DD>   SK = <access_time>#<event_id>   Query, oldest first
+  P2  PK = USER#<user_identity>                SK = <access_time>#<event_id>   Query, ScanIndexForward=False, Limit
+  P3  PK = EVENT#<event_id>                    SK = EVENT                      GetItem
+```
+
 ## Design decisions
 
 Answer each in 2-4 sentences, in your own words, with your own numbers.
