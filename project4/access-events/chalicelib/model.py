@@ -1,16 +1,8 @@
-"""Your key design: how one event becomes DynamoDB item(s), and the keys each route queries.
+"""Key design (given code, 30 Nov): one table, three items per event. Using your own keys? Keep your model.py.
 
-The three access patterns (BRIEF.md) must each be answered by a Query or a GetItem,
-never a Scan:
-  P1  every access to building B on UTC day D, oldest first
-  P2  the latest N accesses of user U, newest first
-  P3  one event by its event_id
-
-#Write your design here first (it becomes "Data model" in your README): A1: table(s), partition key and sort key values for P1, P2 and P3
-My design (one table, `access`, three items per event):
-  P1  PK = BLDG#<building_code>#<YYYY-MM-DD>   SK = <access_time>#<event_id>   Query, oldest first
-  P2  PK = USER#<user_identity>                SK = <access_time>#<event_id>   Query, ScanIndexForward=False, Limit
-  P3  PK = EVENT#<event_id>                    SK = EVENT                      GetItem
+P1 building + day, time order  ->  PK = BLDG#<code>#<YYYY-MM-DD>   SK = <access_time>#<event_id>
+P2 user, newest first          ->  PK = USER#<user>                SK = <access_time>#<event_id>
+P3 one event by id             ->  PK = EVENT#<event_id>           SK = EVENT
 """
 FIELDS = ["event_id", "building_code", "building_door_id", "user_identity", "access_time", "result"]
 
@@ -28,8 +20,7 @@ def event_pk(event_id):
 
 
 def items_for(event):
-    """TODO A2: the item(s) to write for one valid, normalised event.
-    Writing the same event again must produce exactly the same keys (idempotent)."""
+    """The items to write for one valid, normalised event. Same event -> same keys (idempotent)."""
     sk = f"{event['access_time']}#{event['event_id']}"
     date = event["access_time"][:10]
     return [
@@ -40,5 +31,5 @@ def items_for(event):
 
 
 def public(item):
-    """The event as the API returns it: the six FIELDS only, without your key attributes."""
+    """Strip the keys: return the event as the API contract describes it."""
     return {f: item[f] for f in FIELDS if f in item}

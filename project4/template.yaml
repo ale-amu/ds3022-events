@@ -1,7 +1,5 @@
-# Data Project 4: the resources your pipeline needs, as code (CloudFormation).
-# Deploy with  python kit/stack.py create   (after a key change:  python kit/stack.py recreate)
-#
-# Access table: my single-table design (PK, SK), three items per event. See README "Data model".
+# Data Project 4, given code (30 Nov): single-table design, three items per event (the walkthrough design).
+# Using your own keys instead? Keep your template.yaml and model.py; describe whichever you submit in README "Data model".
 Parameters:
   BucketName:
     Type: String

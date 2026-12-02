@@ -1,14 +1,38 @@
-# TODO: your project title
+# TODO: Badge -> API
 
-**Author:** TODO
+**Author:** Alessia Amuzu
 **DS 3022 Data Project 4, Fall 2026**
 
-> There is no interview for this project: this README is where you explain and defend your pipeline. Fill in the title, your name and every italic placeholder, then delete this note. Keep the headings: `kit/check_project.py` looks for them.
 
 ## How to run
 
-_(replace: the exact commands, in order, from a fresh clone of your repository. A classmate will follow them on Thu 03 Dec without asking you. Include the virtual environment, the four terminals (emulator, `kit/stack.py create`, `kit/local_lambda.py`, `chalice local`), uploading files with `kit/doors.py`, the check and the tests:)_
+From a fresh clone. Every terminal opens in `ds3022-events` and needs `source .venv/bin/activate` first.
 
+```bash
+git clone https://github.com/ale-amu/ds3022-events.git
+cd ds3022-events
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+| Terminal | Commands | Leave running? |
+|---|---|---|
+| 1 Emulator | `moto_server -p 9324` | Yes |
+| 2 Work | `cd project4` then `python kit/stack.py create` | |
+| 3 Lambda (after the stack) | `cd project4` then `python kit/local_lambda.py` | Yes |
+| 4 API | `cd project4/access-events` then `chalice local --stage local --port 8000` | Yes |
+
+Then in the work terminal (in `project4`):
+
+```bash
+python kit/doors.py normal          # 5 reader files
+python kit/check_project.py         # every live check OK
+cd access-events && pytest -q       # 14 passed
+```
+
+Browse the API at `http://127.0.0.1:8000`, for example `/files`.
 ```bash
 cd project4
 python kit/check_project.py
@@ -16,8 +40,22 @@ python kit/check_project.py
 
 ## Architecture
 
-_(replace: a diagram (an image in docs/ or a text diagram) of reader files → bucket → trigger → `on_file` → your table(s) → routes, plus the error path (retries, dead-letter queue, redrive). Use your own names.)_
+```
+kit/doors.py ──► S3 bucket ds3022-access-events (uploads/<reader>/<file>.json)
+                   │  ObjectCreated trigger, *.json only
+                   ▼
+                 Lambda on_file()  (app.py)
+                   │  validate.split(): R1 to R6, times to UTC
+                   ├──► DynamoDB access     3 items per valid event (BLDG#, USER#, EVENT#)
+                   └──► DynamoDB file_log   1 row per file (ok / partial / rejected)
+                                  │
+                 Chalice API ◄────┘   /buildings/{code}/access, /buildings/{code}/after-hours,
+                                      /users/{user}/access, /events/{event_id}, /files
 
+Error path:  on_file() raises (e.g. table missing) ──► retried 3 times, ~10 s apart
+             ──► SQS dead-letter queue access-file-dlq ──► kit/redrive.py --go after the fix
+Bad data (rule broken, not JSON) is not an error: logged in file_log, no retry.
+```
 ## Data model
 
 One table, `access`, with a generic partition key `PK` and sort key `SK` (both strings). Each valid event is written as three items, one per access pattern.
@@ -59,11 +97,10 @@ Answer each in 2-4 sentences, in your own words, with your own numbers.
 
 | Card | Prediction | What I did | Numbers before → after | Explanation |
 |---|---|---|---|---|
-| C1 Same file twice | TODO | TODO | TODO | TODO |
-| C4 Broken config, DLQ, redrive | TODO | TODO | TODO | TODO |
-| TODO (C2, C3, C5 or C6) | TODO | TODO | TODO | TODO |
+| C1 Same file twice | Count unchanged, one row in `/files` for that file | Uploaded `B02-14/20261130T154535-305d.json`, then `doors.py again` | B02 count 17 → 17; `/files` 11 → 11 | Keys come from the event (`access_time#event_id`), so the second write overwrote the same items. `file_log` is keyed by file name, so the row was replaced. |
+| C4 Broken config, DLQ, redrive | 3 tries per file, then the events go to the dead-letter queue | `ACCESS_TABLE` → `"acess"`, 2 files, redrive, fixed, restarted, `redrive.py --go` | 3 errors per file, 2 files in DLQ → 0 in DLQ, 2 REPORTs ok | A missing table raises, so Lambda retries 3 times, then the DLQ keeps the events. After the fix, the redrive processed them and nothing was lost. |
 
-![Lambda terminal during card C4](docs/TODO.png)
+![Lambda terminal during card C4](docs/c4-lambda.png)
 
 ## API
 
@@ -71,9 +108,9 @@ _(replace: one example call and a shortened response for each of the five routes
 
 ## Tests
 
-_(replace: how to run them, how many there are, what they cover (one line per test or group), and one test you made fail on purpose to prove it can fail.)_
+Tests are run through the `project4/access-events` folder using `pytest -q`. There are 14 tests to be run: seven are dependent on a rule (there exists R1 to R6, with two cases for R5), while there is also idempotency: which is when the same file occurs twice or an event is repeated inside one of the files, there is also a non JSON file being rejected without a retry, four of the five routes (P1 by building and day, after-hours, P2 newest first, P3 with a 404 for an unknown id) and HTTP 400 for a missing date. To prove these can fail, I commented out the two existing R3 lines in `chalicelib/validate.py`; `pytest -q` and by doing this saw an output of `1 failed, 13 passed`. This failed because door number `"7"` was accepted as valid and returned no reason. I found that after removing the `#`, all 14 tests passed again.
 
-![check_project.py output](docs/TODO.png)
+![check_project.py output](docs/check.png)
 
 ## Reflection
 
