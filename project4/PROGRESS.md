@@ -13,11 +13,12 @@ Add to the entry at the end of every class, and whenever you stop working. Short
 - Blocked: nothing
 
 ## Between sessions · Tue 01 and Wed 02 Dec
-- Done: rest of the README (design decisions, API, reflection)
+- Done: rest of the README (design decisions 1, 3, 4, 5, API, reflection, acknowledgements)
 - check_project.py live checks OK (n of 15):
 - Next: submit 
 - Blocked: nothing
 
 ## Session 3 · Thu 03 Dec
-- Next:  
-- Blocked: 
+- Done: everything
+- Next: nothing
+- Blocked: nothing
